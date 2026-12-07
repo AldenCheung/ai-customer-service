@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>会话历史 - 智慧商城智能客服</title>
     <style>
         * {
@@ -139,6 +139,12 @@
             padding: 20px 24px;
             border-bottom: 1px solid rgba(255, 255, 255, 0.06);
             flex-wrap: wrap;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
 
         .filter-bar label {
@@ -420,28 +426,103 @@
         @media (max-width: 640px) {
             .page-container {
                 padding: 16px 12px;
+                /* 适配 iOS 安全区域 */
+                padding-left: calc(12px + env(safe-area-inset-left, 0px));
+                padding-right: calc(12px + env(safe-area-inset-right, 0px));
             }
 
-            .filter-bar {
-                padding: 16px;
-                gap: 8px;
-            }
-
-            .filter-input, .filter-select {
-                width: 100%;
-            }
-
-            thead th, tbody td {
-                padding: 10px 12px;
-                font-size: 12px;
+            .page-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 12px;
             }
 
             .page-header h1 {
                 font-size: 18px;
             }
 
+            .filter-bar {
+                padding: 14px 14px;
+                gap: 10px;
+            }
+
+            .filter-group {
+                width: 100%;
+            }
+
+            .filter-input {
+                flex: 1;
+                min-width: 0;
+                font-size: 16px; /* 防止 iOS 自动缩放 */
+            }
+
+            .filter-select {
+                flex: 1;
+                min-width: 0;
+                font-size: 16px;
+            }
+
+            .filter-btn,
+            .filter-btn-reset {
+                flex: 1;
+                padding: 10px 16px;
+                font-size: 14px;
+            }
+
+            /* 手机端表格使用卡片式布局 */
+            .table-wrapper {
+                overflow-x: visible;
+            }
+
+            table, thead, tbody, th, td, tr {
+                display: block;
+            }
+
+            thead {
+                position: absolute;
+                left: -9999px;
+                width: 0;
+                height: 0;
+                overflow: hidden;
+            }
+
+            tbody tr {
+                padding: 14px 16px;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+            }
+
+            tbody td {
+                padding: 0;
+                font-size: 13px;
+                white-space: normal;
+                border-bottom: none;
+                display: flex;
+                align-items: center;
+                gap: 4px;
+            }
+
+            tbody td::before {
+                content: attr(data-label);
+                font-size: 11px;
+                color: rgba(255, 255, 255, 0.4);
+                display: block;
+                width: 100%;
+            }
+
             .pagination {
-                padding: 12px 16px;
+                padding: 12px 14px;
+                flex-direction: column;
+                align-items: center;
+                gap: 8px;
+            }
+
+            .page-btn {
+                min-width: 32px;
+                height: 32px;
+                font-size: 12px;
             }
         }
     </style>
@@ -464,15 +545,19 @@
 
         <div class="glass-card">
             <div class="filter-bar">
-                <label>用户名</label>
-                <input type="text" id="filterUsername" class="filter-input" placeholder="输入用户名搜索" />
+                <div class="filter-group">
+                    <label>用户名</label>
+                    <input type="text" id="filterUsername" class="filter-input" placeholder="输入用户名搜索" />
+                </div>
 
-                <label>状态</label>
-                <select id="filterStatus" class="filter-select">
-                    <option value="">全部</option>
-                    <option value="未闭环">未闭环</option>
-                    <option value="已闭环">已闭环</option>
-                </select>
+                <div class="filter-group">
+                    <label>状态</label>
+                    <select id="filterStatus" class="filter-select">
+                        <option value="">全部</option>
+                        <option value="未闭环">未闭环</option>
+                        <option value="已闭环">已闭环</option>
+                    </select>
+                </div>
 
                 <button class="filter-btn" onclick="loadData(1)">查询</button>
                 <button class="filter-btn-reset" onclick="resetFilters()">重置</button>
@@ -564,17 +649,17 @@
 
                 tbody.innerHTML = records.map(r => `
                     <tr>
-                        <td>${r.id}</td>
-                        <td>${escapeHtml(r.username || '')}</td>
-                        <td style="font-family:monospace;font-size:12px;color:rgba(255,255,255,0.5);">${escapeHtml(r.sessionId || '')}</td>
-                        <td>${formatTime(r.complaintTime)}</td>
-                        <td>
+                        <td data-label="ID">${r.id}</td>
+                        <td data-label="用户名">${escapeHtml(r.username || '')}</td>
+                        <td data-label="会话ID" style="font-family:monospace;font-size:12px;color:rgba(255,255,255,0.5);">${escapeHtml(r.sessionId || '')}</td>
+                        <td data-label="客诉时间">${formatTime(r.complaintTime)}</td>
+                        <td data-label="状态">
                             <span class="status-badge ${r.complaintStatus === '已闭环' ? 'status-closed' : 'status-open'}">
                                 <span class="status-dot"></span>
                                 ${escapeHtml(r.complaintStatus || '')}
                             </span>
                         </td>
-                        <td class="${r.transferredToHuman ? 'transfer-yes' : 'transfer-no'}">
+                        <td data-label="转人工" class="${r.transferredToHuman ? 'transfer-yes' : 'transfer-no'}">
                             ${r.transferredToHuman ? '&#10003; 是' : '&#10005; 否'}
                         </td>
                     </tr>

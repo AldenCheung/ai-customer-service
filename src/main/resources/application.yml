@@ -1,11 +1,17 @@
 server:
   port: 8080
 
+spring:
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
 langchain4j:
   zhipu-ai:
     api-key: ${ZHIPU_API_KEY:eaf9c60c11674d7b8b8c54927f00498a.mh6U60tQmrBgNZho}
     chat-model:
-      model-name: glm-4-flash
+      model-name: glm-4.7-flash
       temperature: 0.7
       max-tokens: 2048
     streaming-chat-model:
@@ -17,7 +23,7 @@ app:
   sqlite:
     db-path: ${SQLITE_DB_PATH:./data/customer_service.db}
   auth:
-    enabled: true
+    enabled: false
     default-username: 游客
     users:
       - username: admin

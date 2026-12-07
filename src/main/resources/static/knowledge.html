@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>知识库 - 智慧商城智能客服</title>
     <style>
         * {
@@ -244,6 +244,8 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
         }
 
         .reload-btn {
@@ -288,15 +290,70 @@
         @media (max-width: 640px) {
             .page-container {
                 padding: 16px 12px;
+                padding-left: calc(12px + env(safe-area-inset-left, 0px));
+                padding-right: calc(12px + env(safe-area-inset-right, 0px));
             }
 
-            thead th, tbody td {
-                padding: 10px 12px;
-                font-size: 12px;
+            .page-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 12px;
             }
 
             .page-header h1 {
                 font-size: 18px;
+            }
+
+            /* 手机端表格使用卡片式布局 */
+            .table-wrapper {
+                overflow-x: visible;
+            }
+
+            table, thead, tbody, th, td, tr {
+                display: block;
+            }
+
+            thead {
+                position: absolute;
+                left: -9999px;
+                width: 0;
+                height: 0;
+                overflow: hidden;
+            }
+
+            tbody tr {
+                padding: 14px 16px;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+            }
+
+            tbody td {
+                padding: 0;
+                font-size: 13px;
+                border-bottom: none;
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+            }
+
+            tbody td::before {
+                content: attr(data-label);
+                font-size: 11px;
+                color: rgba(255, 255, 255, 0.4);
+            }
+
+            .summary-bar {
+                padding: 12px 14px;
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+
+            .reload-btn {
+                width: 100%;
+                justify-content: center;
             }
         }
     </style>
@@ -410,13 +467,13 @@
 
                 tbody.innerHTML = files.map(f => `
                     <tr>
-                        <td>
+                        <td data-label="文件名">
                             <span class="file-icon">${getFileIcon(f.name)}</span>
                             <a class="file-name" href="/api/knowledge/${encodeURIComponent(f.name)}" target="_blank">${escapeHtml(f.name)}</a>
                         </td>
-                        <td><span class="file-type-badge">${getFileType(f.name)}</span></td>
-                        <td>${formatSize(f.size)}</td>
-                        <td>${formatTime(f.lastModified)}</td>
+                        <td data-label="类型"><span class="file-type-badge">${getFileType(f.name)}</span></td>
+                        <td data-label="大小">${formatSize(f.size)}</td>
+                        <td data-label="修改时间">${formatTime(f.lastModified)}</td>
                     </tr>
                 `).join('');
 
