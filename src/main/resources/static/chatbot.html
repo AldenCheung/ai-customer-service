@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>智慧商城 - 基础对话</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .bg-orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.4;
+            pointer-events: none;
+            animation: orbFloat 10s ease-in-out infinite;
+        }
+
+        .bg-orb-1 {
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, #667eea, transparent 70%);
+            top: -150px;
+            right: -100px;
+        }
+
+        .bg-orb-2 {
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, #764ba2, transparent 70%);
+            bottom: -120px;
+            left: -80px;
+            animation-delay: -4s;
+        }
+
+        .bg-orb-3 {
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, #a78bfa, transparent 70%);
+            top: 50%;
+            left: 30%;
+            animation-delay: -7s;
+        }
+
+        @keyframes orbFloat {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(25px, -15px) scale(1.03); }
+            66% { transform: translate(-15px, 10px) scale(0.97); }
+        }
+
+        .chat-container {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 860px;
+            height: 100vh;
+            max-height: 780px;
+            background: rgba(255, 255, 255, 0.06);
+            backdrop-filter: blur(28px);
+            -webkit-backdrop-filter: blur(28px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            box-shadow:
+                0 8px 40px rgba(0, 0, 0, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            animation: containerAppear 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes containerAppear {
+            from {
+                opacity: 0;
+                transform: translateY(20px) scale(0.98);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .chat-header {
+            background: rgba(255, 255, 255, 0.05);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        /* 窄屏时聊天头部留出右上角浮动按钮的空间，避免遮挡 */
+        @media (max-width: 1040px) {
+            .chat-header {
+                padding-right: 96px;
+            }
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .header-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            flex-shrink: 0;
+            box-shadow: 0 2px 12px rgba(102, 126, 234, 0.35);
+            overflow: hidden;
+        }
+
+        .header-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .header-info {
+            min-width: 0;
+        }
+
+        .header-title {
+            font-size: 17px;
+            font-weight: 700;
+            color: #fff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .header-subtitle {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.45);
+            margin-top: 2px;
+        }
+
+        .page-actions {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .header-icon-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: rgba(255, 255, 255, 0.06);
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .header-icon-btn:hover {
+            background: rgba(255, 255, 255, 0.12);
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .header-icon-btn .tooltip {
+            position: absolute;
+            top: calc(100% + 8px);
+            right: 0;
+            background: rgba(30, 30, 50, 0.95);
+            backdrop-filter: blur(8px);
+            color: rgba(255, 255, 255, 0.9);
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(-4px);
+            transition: opacity 0.2s, transform 0.2s;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+            z-index: 10;
+        }
+
+        .header-icon-btn:hover .tooltip {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .chat-messages::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .chat-messages::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .message {
+            display: flex;
+            gap: 10px;
+            max-width: 82%;
+            animation: messageSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes messageSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.ai {
+            align-self: flex-start;
+        }
+
+        .message.user {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+
+        .message .msg-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 12px;
+            flex-shrink: 0;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .message .msg-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .message.ai .msg-avatar {
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+        }
+
+        .message.user .msg-avatar {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            box-shadow: 0 2px 8px rgba(67, 233, 123, 0.3);
+        }
+
+        .message .bubble {
+            padding: 12px 16px;
+            border-radius: 18px;
+            line-height: 1.65;
+            font-size: 14px;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .message.ai .bubble {
+            background: rgba(255, 255, 255, 0.08);
+            color: rgba(255, 255, 255, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-bottom-left-radius: 6px;
+        }
+
+        .message.user .bubble {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            border-bottom-right-radius: 6px;
+            box-shadow: 0 2px 12px rgba(102, 126, 234, 0.25);
+        }
+
+        .typing-indicator {
+            display: inline-flex;
+            gap: 5px;
+            padding: 4px 0;
+            align-items: center;
+        }
+
+        .typing-indicator span {
+            width: 7px;
+            height: 7px;
+            background: rgba(255, 255, 255, 0.4);
+            border-radius: 50%;
+            animation: typingPulse 1.4s ease-in-out infinite;
+        }
+
+        .typing-indicator span:nth-child(1) { animation-delay: 0s; }
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typingPulse {
+            0%, 80%, 100% {
+                transform: scale(0.6);
+                opacity: 0.3;
+            }
+            40% {
+                transform: scale(1.1);
+                opacity: 1;
+                background: rgba(167, 139, 250, 0.8);
+            }
+        }
+
+        .chat-input-area {
+            padding: 16px 20px 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+            display: flex;
+            gap: 12px;
+            align-items: flex-end;
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .chat-input-area textarea {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 12px 18px;
+            font-size: 14px;
+            font-family: inherit;
+            color: #fff;
+            resize: none;
+            outline: none;
+            max-height: 120px;
+            line-height: 1.5;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .chat-input-area textarea::placeholder {
+            color: rgba(255, 255, 255, 0.3);
+        }
+
+        .chat-input-area textarea:focus {
+            border-color: rgba(102, 126, 234, 0.5);
+            background: rgba(255, 255, 255, 0.1);
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.12);
+        }
+
+        .send-btn {
+            width: 46px;
+            height: 46px;
+            border: none;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            border-radius: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 2px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .send-btn:hover {
+            transform: translateY(-2px) scale(1.04);
+            box-shadow: 0 4px 20px rgba(102, 126, 234, 0.45);
+        }
+
+        .send-btn:active {
+            transform: scale(0.95);
+        }
+
+        .send-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* 移动端虚拟键盘适配：当键盘弹起时使用可视高度 */
+        @supports (height: 100dvh) {
+            body { height: 100dvh; }
+            .chat-container { height: 100dvh; max-height: 100dvh; }
+        }
+
+        @media (max-width: 600px) {
+            .chat-container {
+                max-height: 100vh;
+                max-height: 100dvh;
+                border-radius: 0;
+                max-width: 100%;
+            }
+
+            .message {
+                max-width: 88%;
+            }
+
+            .chat-header {
+                padding: 10px 12px;
+                padding-right: 88px;
+                gap: 8px;
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            .header-avatar {
+                width: 36px;
+                height: 36px;
+                border-radius: 10px;
+            }
+
+            .header-title {
+                font-size: 14px;
+            }
+
+            .header-subtitle {
+                font-size: 11px;
+            }
+
+            .page-actions {
+                top: 12px;
+                right: 12px;
+                gap: 6px;
+            }
+
+            .header-icon-btn {
+                width: 32px;
+                height: 32px;
+                border-radius: 8px;
+                font-size: 13px;
+            }
+
+            .header-icon-btn .tooltip {
+                display: none;
+            }
+
+            .chat-messages {
+                padding: 16px 12px;
+                gap: 12px;
+            }
+
+            .message .msg-avatar {
+                width: 30px;
+                height: 30px;
+                border-radius: 10px;
+            }
+
+            .message .bubble {
+                padding: 10px 14px;
+                font-size: 13px;
+                border-radius: 14px;
+            }
+
+            .message.ai .bubble {
+                border-bottom-left-radius: 4px;
+            }
+
+            .message.user .bubble {
+                border-bottom-right-radius: 4px;
+            }
+
+            .chat-input-area {
+                padding: 12px 12px;
+                /* 适配 iOS 安全区域 */
+                padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+                gap: 8px;
+            }
+
+            .chat-input-area textarea {
+                padding: 10px 14px;
+                font-size: 16px; /* 防止 iOS 自动缩放 */
+                border-radius: 14px;
+            }
+
+            .send-btn {
+                width: 40px;
+                height: 40px;
+                border-radius: 12px;
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-orb bg-orb-1"></div>
+    <div class="bg-orb bg-orb-2"></div>
+    <div class="bg-orb bg-orb-3"></div>
+
+    <div class="page-actions">
+        <button class="header-icon-btn" onclick="logout()">
+            &#9211;
+            <span class="tooltip">退出登录</span>
+        </button>
+        <button class="header-icon-btn">
+            &#8505;
+            <span class="tooltip">联系开发者：zhenyuzh@outlook.com</span>
+        </button>
+    </div>
+
+    <div class="chat-container">
+        <div class="chat-header">
+            <div class="header-left">
+                <div class="header-avatar"><img src="/avatar.jpeg" alt="助手"></div>
+                <div class="header-info">
+                    <div class="header-title">GLM 基础对话</div>
+                    <div class="header-subtitle">直接对话模型 glm-4-flash</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="chat-messages" id="chatMessages"></div>
+
+        <div class="chat-input-area">
+            <textarea id="messageInput" placeholder="请输入您的问题..." rows="1"
+                      onkeydown="handleKeyDown(event)"></textarea>
+            <button id="sendBtn" class="send-btn" onclick="sendMessage()">&#10148;</button>
+        </div>
+    </div>
+
+    <script>
+        let isSending = false;
+
+        const messagesContainer = document.getElementById('chatMessages');
+        const messageInput = document.getElementById('messageInput');
+        const sendBtn = document.getElementById('sendBtn');
+
+        // 页面加载时主动打招呼
+        async function loadGreeting() {
+            try {
+                const response = await fetch('/api/hello');
+                if (response.ok) {
+                    const data = await response.json();
+                    addMessage(data.greeting, 'ai');
+                    return;
+                }
+            } catch (e) {
+                console.error('Failed to load greeting', e);
+            }
+            addMessage('您好，欢迎使用基础对话，有什么可以帮您？', 'ai');
+        }
+        loadGreeting();
+
+        async function logout() {
+            try {
+                await fetch('/api/auth/logout', { method: 'POST' });
+            } catch (e) {}
+            window.location.href = '/login.html';
+        }
+
+        messageInput.addEventListener('input', function () {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+        });
+
+        function handleKeyDown(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+            }
+        }
+
+        function addMessage(content, type) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+
+            const avatarContent = type === 'ai'
+                ? '<img src="/avatar.jpeg" alt="助手">'
+                : '<svg viewBox="0 0 24 24" width="22" height="22" fill="white"><circle cx="12" cy="8" r="4"/><path d="M12 14c-5 0-8 2.5-8 5v1h16v-1c0-2.5-3-5-8-5z"/></svg>';
+            messageDiv.innerHTML = `
+                <div class="msg-avatar">${avatarContent}</div>
+                <div class="bubble">${escapeHtml(content)}</div>
+            `;
+
+            messagesContainer.appendChild(messageDiv);
+            scrollToBottom();
+            return messageDiv;
+        }
+
+        function addTypingIndicator() {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message ai';
+            messageDiv.id = 'typingMessage';
+            messageDiv.innerHTML = `
+                <div class="msg-avatar"><img src="/avatar.jpeg" alt="助手"></div>
+                <div class="bubble"><div class="typing-indicator"><span></span><span></span><span></span></div></div>
+            `;
+            messagesContainer.appendChild(messageDiv);
+            scrollToBottom();
+            return messageDiv;
+        }
+
+        function scrollToBottom() {
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function setInputEnabled(enabled) {
+            messageInput.disabled = !enabled;
+            sendBtn.disabled = !enabled;
+            isSending = !enabled;
+        }
+
+        // 从 glm-4-flash 原始响应中提取回答内容
+        function extractAnswer(data) {
+            const content = data && data.choices && data.choices[0]
+                && data.choices[0].message && data.choices[0].message.content;
+            if (typeof content === 'string' && content.trim()) {
+                return content;
+            }
+            throw new Error('响应中没有可用的回答内容');
+        }
+
+        async function sendMessage() {
+            const message = messageInput.value.trim();
+            if (!message || isSending) return;
+
+            addMessage(message, 'user');
+            messageInput.value = '';
+            messageInput.style.height = 'auto';
+            setInputEnabled(false);
+
+            const typingDiv = addTypingIndicator();
+            const bubble = typingDiv.querySelector('.bubble');
+
+            try {
+                const response = await fetch('/api/chatbot', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: message })
+                });
+
+                const data = await response.json();
+                if (!response.ok) {
+                    const errMsg = (data && data.error && (data.error.message || data.error))
+                        || ('请求失败（' + response.status + '）');
+                    throw new Error(typeof errMsg === 'string' ? errMsg : '请求失败');
+                }
+
+                bubble.textContent = extractAnswer(data);
+                typingDiv.removeAttribute('id');
+            } catch (e) {
+                bubble.textContent = '抱歉，连接出现问题，请稍后重试。';
+                typingDiv.removeAttribute('id');
+            } finally {
+                setInputEnabled(true);
+                messageInput.focus();
+                scrollToBottom();
+            }
+        }
+    </script>
+</body>
+</html>

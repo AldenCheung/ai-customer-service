@@ -851,19 +851,9 @@
         const sessionId = crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2) + Date.now().toString(36);
         let isStreaming = false;
 
-        // 页面加载时主动打招呼
-        async function loadGreeting() {
-            try {
-                const response = await fetch('/api/hello');
-                if (response.ok) {
-                    const data = await response.json();
-                    addMessage(data.greeting, 'ai');
-                }
-            } catch (e) {
-                console.error('Failed to load greeting', e);
-            }
-        }
-        loadGreeting();
+        // 页面加载完成后主动发送欢迎消息
+        const WELCOME_MESSAGE = 'hi，我是你的求职助手，我可以帮你这些事：\n1.上传一个岗位图片，我会识别其中的岗位信息\n2.给我一个URL，我会帮你读取里面的岗位信息';
+        window.addEventListener('load', () => addMessage(WELCOME_MESSAGE, 'ai'));
 
         async function logout() {
             try {

@@ -4,9 +4,11 @@ import com.ai.customerservice.model.ChatRequest;
 import com.ai.customerservice.model.ChatResponse;
 import com.ai.customerservice.rag.DocumentProcessor;
 import com.ai.customerservice.service.ChatService;
+import com.ai.customerservice.service.ChatbotService;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;
@@ -21,10 +23,12 @@ import java.util.stream.Collectors;
 public class ChatController {
 
     private final ChatService chatService;
+    private final ChatbotService chatbotService;
     private final DocumentProcessor documentProcessor;
 
-    public ChatController(ChatService chatService, DocumentProcessor documentProcessor) {
+    public ChatController(ChatService chatService, ChatbotService chatbotService, DocumentProcessor documentProcessor) {
         this.chatService = chatService;
+        this.chatbotService = chatbotService;
         this.documentProcessor = documentProcessor;
     }
 
@@ -91,6 +95,29 @@ public class ChatController {
     @PostMapping("/chat")
     public ChatResponse chat(@RequestBody ChatRequest request) {
         return chatService.chat(request);
+    }
+
+    /**
+     * 聊天接口：直接调用 glm-4-flash，返回模型原始响应，不经过 RAG 模块
+     */
+    @PostMapping("/chatbot")
+    public ResponseEntity<String> chatbot(@RequestBody ChatRequest request) {
+        if (request == null || request.getMessage() == null || request.getMessage().isBlank()) {
+            return ResponseEntity.badRequest()
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body("{\"error\":\"message 不能为空\"}");
+        }
+
+        try {
+            String response = chatbotService.chat(request.getMessage());
+            return ResponseEntity.ok()
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(response);
+        } catch (RestClientResponseException e) {
+            return ResponseEntity.status(e.getStatusCode())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(e.getResponseBodyAsString());
+        }
     }
 
     //对话接口

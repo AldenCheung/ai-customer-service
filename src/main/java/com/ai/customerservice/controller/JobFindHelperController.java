@@ -1,8 +1,8 @@
 package com.ai.customerservice.controller;
 
-import com.benjaminwan.ocrlibrary.OcrResult;
-import io.github.mymonstercat.Model;
-import io.github.mymonstercat.ocr.InferenceEngine;
+import com.ai.customerservice.service.ChatbotService;
+import com.ai.customerservice.service.JobReaderService;
+import com.alibaba.fastjson2.JSON;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
@@ -27,9 +27,17 @@ public class JobFindHelperController {
     private static final Path UPLOAD_DIR = Path.of("uploads", "job");
 
     /**
-     * OCR 引擎，首次使用时初始化（JVM 内只能使用一种推理引擎）
+     * 大模型整理岗位信息的提示词
      */
-    private volatile InferenceEngine ocrEngine;
+    private static final String POLISH_PROMPT = "识别上面这段文字，整理有效的公司信息和岗位信息，移除无关的文字";
+
+    private final ChatbotService chatbotService;
+    private final JobReaderService jobReaderService;
+
+    public JobFindHelperController(ChatbotService chatbotService, JobReaderService jobReaderService) {
+        this.chatbotService = chatbotService;
+        this.jobReaderService = jobReaderService;
+    }
 
     /**
      * 图片上传接口，文件保存在本地 uploads/job 目录下
@@ -80,13 +88,13 @@ public class JobFindHelperController {
         }
 
         try {
-            OcrResult result = getOcrEngine().runOcr(target.toString());
-            String text = result.getStrRes().trim();
+            String text = jobReaderService.readFromImage(target);
             if (text.isEmpty()) {
                 return ResponseEntity.internalServerError()
                         .body(Map.of("success", false, "message", "未识别到文字内容"));
             }
-            return ResponseEntity.ok(Map.of("success", true, "text", text));
+            String polishedText = polishText(text);
+            return ResponseEntity.ok(Map.of("success", true, "text", polishedText));
         } catch (Exception e) {
             log.error("本地 OCR 识别失败", e);
             return ResponseEntity.internalServerError()
@@ -94,15 +102,26 @@ public class JobFindHelperController {
         }
     }
 
-    private InferenceEngine getOcrEngine() {
-        if (ocrEngine == null) {
-            synchronized (this) {
-                if (ocrEngine == null) {
-                    ocrEngine = InferenceEngine.getInstance(Model.ONNX_PPOCR_V4);
-                }
+    /**
+     * 调用大模型整理识别出的文字，失败时返回原始文本
+     */
+    private String polishText(String text) {
+        String message = "以下是图片识别出的文字：\n" + text + "\n\n" + POLISH_PROMPT;
+        try {
+            String response = chatbotService.chat(message);
+            String content = JSON.parseObject(response)
+                    .getJSONArray("choices")
+                    .getJSONObject(0)
+                    .getJSONObject("message")
+                    .getString("content");
+            if (content != null && !content.isBlank()) {
+                return content.trim();
             }
+            log.warn("大模型未返回有效整理结果，返回原始识别文本");
+        } catch (Exception e) {
+            log.warn("大模型整理岗位信息失败，返回原始识别文本", e);
         }
-        return ocrEngine;
+        return text;
     }
 
     /**
